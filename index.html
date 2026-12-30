@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unpaid Overtime Calculator and Demand Letter</title>
+<meta name="description" content="Work out unpaid overtime under US federal and state law, see the total you can claim, and print a demand letter.">
+<style>:root{
+  --ink:#0f172a; --muted:#5b667a; --line:#e3e7ef; --bg:#f5f6fa; --card:#ffffff;
+  --accent:#1d4ed8; --accent-soft:#eef2ff; --good:#0f766e; --good-soft:#ecfdf5;
+  --bad:#b91c1c; --bad-soft:#fef2f2; --warn:#b45309; --warn-soft:#fffbeb;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 64px}
+header.top{padding:6px 0 18px}
+.brandrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mark{width:26px;height:26px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:800}
+h1{font-size:29px;line-height:1.2;margin:14px 0 8px;letter-spacing:-.02em}
+.lede{color:var(--muted);margin:0 0 14px;font-size:16px;max-width:640px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}
+.chip{font-size:12.5px;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card h2{font-size:15px;letter-spacing:.02em;text-transform:uppercase;color:var(--muted);margin:0 0 14px;font-weight:700}
+label{display:block;font-size:13.5px;font-weight:600;color:var(--ink);margin:0 0 6px}
+.hint{font-size:12.5px;color:var(--muted);margin:6px 0 0;line-height:1.45}
+input,select{width:100%;height:46px;border:1px solid var(--line);border-radius:11px;padding:0 12px;font:inherit;color:var(--ink);background:#fff;appearance:none}
+select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' fill='none' stroke='%235b667a' stroke-width='1.8' stroke-linecap='round'/></svg>");background-repeat:no-repeat;background-position:right 14px center;padding-right:34px}
+input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.row{display:grid;gap:14px;margin:0 0 14px}
+.row.two{grid-template-columns:1fr 1fr}
+.row.three{grid-template-columns:1fr 1fr 1fr}
+@media(max-width:560px){.row.two,.row.three{grid-template-columns:1fr}}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+@media(max-width:560px){.days{grid-template-columns:repeat(4,1fr)}}
+.day label{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+.day input{text-align:center;padding:0;height:44px}
+.seg{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
+.seg button{flex:1;border:0;background:#fff;font:inherit;font-size:14px;padding:12px 8px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.result{background:linear-gradient(180deg,#fff,#fbfcff);border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 16px}
+.big{font-size:40px;font-weight:800;letter-spacing:-.03em;margin:2px 0 2px;line-height:1.1}
+.big small{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:0}
+.kicker{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 0}
+@media(max-width:560px){.split{grid-template-columns:1fr}}
+.mini{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.mini .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.mini .v{font-size:20px;font-weight:700;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0 0}
+td,th{padding:9px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;border-radius:999px;padding:6px 12px}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.badge.good{background:var(--good-soft);color:var(--good)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.note{background:#fbfcff;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:12px 14px;font-size:13.5px;color:var(--muted);margin:12px 0 0}
+.note.warn{border-left-color:var(--warn);background:var(--warn-soft);color:#7c4a08}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+button.act{font:inherit;font-weight:700;font-size:14px;border-radius:11px;padding:12px 18px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button.act.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.act:active{transform:translateY(1px)}
+.letter{background:#fff;border:1px solid var(--line);border-radius:12px;padding:26px 24px;font-family:Georgia,"Times New Roman",serif;font-size:14.5px;line-height:1.65;white-space:pre-wrap;color:#111}
+.letter .sig{margin-top:18px}
+details{border-top:1px solid var(--line);padding:14px 0 0;margin:14px 0 0}
+summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--ink)}
+details ul{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:13.5px}
+details li{margin:0 0 7px}
+a{color:var(--accent)}
+.src{font-size:12.5px;color:var(--muted);line-height:1.6}
+.src code{background:#f1f3f9;border-radius:5px;padding:1px 5px;font-size:12px}
+footer.foot{margin-top:26px;font-size:12.5px;color:var(--muted);line-height:1.6}
+.footbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.gum,.support{display:inline-block;text-decoration:none;border-radius:10px;padding:11px 16px;font-size:13.5px;font-weight:700;line-height:1}
+.gum{border:1px solid var(--line);color:var(--ink);background:#fff}
+.support{border:1px solid #f0b429;color:#003087;background:#ffc439;display:inline-flex;align-items:center;gap:8px}
+.support .pp{font-weight:900;font-style:italic;font-size:15px;letter-spacing:-.02em}
+@media(max-width:520px){.support.top{order:3;width:100%;justify-content:center;padding:14px 16px;font-size:15px;margin-top:2px}}
+.support:hover{background:#ffcf5c}
+.gum:hover{background:#fafbff}
+.hide{display:none!important}
+@page{margin:16mm}
+@media print{
+  html,body{background:#fff;height:auto}
+  .wrap{max-width:none;margin:0;padding:0}
+  .wrap > *{display:none!important}
+  #letterCard{display:block!important;border:0;border-radius:0;box-shadow:none;padding:0;margin:0;background:#fff}
+  #letterCard > h2,#letterCard > .row,#letterCard > .btns{display:none!important}
+  #letter{display:block!important;border:0;border-radius:0;padding:0;margin:0;background:#fff;font-size:11.5pt;line-height:1.5;white-space:pre-wrap}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brandrow">
+  <div class="brand"><span class="mark">OT</span> Overtime Claim Kit</div>
+  <a class="support top" href="https://paypal.me/AteleStudio" target="_blank" rel="noopener"><span class="pp">PayPal</span> Support this tool</a>
+  </div>
+  <h1>Unpaid overtime calculator</h1>
+  <p class="lede">Enter the hours you worked and your pay. See what the overtime rules say you should have been paid, then print a demand letter with the numbers already in it.</p>
+  <div class="chips"><span class="chip">Works offline</span><span class="chip">Nothing leaves your device</span><span class="chip">Federal rules + California, Alaska, Colorado daily rules</span></div>
+</header>
+
+<div class="card">
+  <h2>1. Your job</h2>
+  <div class="row two">
+    <div>
+      <label for="state">State where you worked</label>
+      <select id="state"></select>
+      <p class="hint" id="stateHint"></p>
+    </div>
+    <div>
+      <label>How you were paid</label>
+      <div class="seg" id="payTypeSeg">
+        <button type="button" data-v="hourly" aria-pressed="true">Hourly</button>
+        <button type="button" data-v="salary" aria-pressed="false">Salary</button>
+      </div>
+      <p class="hint" id="payTypeHint">Your normal hourly rate before overtime.</p>
+    </div>
+  </div>
+  <div class="row two">
+    <div id="hourlyWrap">
+      <label for="rate">Hourly rate ($)</label>
+      <input id="rate" type="number" min="0" step="0.01" value="20" inputmode="decimal">
+    </div>
+    <div id="salaryWrap" class="hide">
+      <label for="weeklySalary">Weekly salary ($)</label>
+      <input id="weeklySalary" type="number" min="0" step="0.01" value="1000" inputmode="decimal">
+      <p class="hint">The regular rate is the weekly salary divided by the hours you actually worked that week.</p>
+    </div>
+    <div>
+      <label>Were the overtime hours paid at all?</label>
+      <div class="seg" id="payModeSeg">
+        <button type="button" data-v="none" aria-pressed="true">Not paid at all</button>
+        <button type="button" data-v="straight" aria-pressed="false">Paid straight time</button>
+      </div>
+      <p class="hint">Straight time means you got your normal rate for those hours, but no time and a half.</p>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>2. The hours</h2>
+  <label>Hours worked each day in a typical week</label>
+  <div class="days" id="days">
+    <div class="day"><label for="d0">Mon</label><input id="d0" type="number" min="0" max="24" step="0.5" value="10" inputmode="decimal"></div>
+    <div class="day"><label for="d1">Tue</label><input id="d1" type="number" min="0" max="24" step="0.5" value="10" inputmode="decimal"></div>
+    <div class="day"><label for="d2">Wed</label><input id="d2" type="number" min="0" max="24" step="0.5" value="10" inputmode="decimal"></div>
+    <div class="day"><label for="d3">Thu</label><input id="d3" type="number" min="0" max="24" step="0.5" value="10" inputmode="decimal"></div>
+    <div class="day"><label for="d4">Fri</label><input id="d4" type="number" min="0" max="24" step="0.5" value="10" inputmode="decimal"></div>
+    <div class="day"><label for="d5">Sat</label><input id="d5" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal"></div>
+    <div class="day"><label for="d6">Sun</label><input id="d6" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal"></div>
+  </div>
+  <div class="row two" style="margin-top:16px">
+    <div>
+      <label for="weeks">How many weeks were like this?</label>
+      <input id="weeks" type="number" min="1" max="520" step="1" value="4" inputmode="numeric">
+      <p class="hint">Count only the weeks where you worked more than the overtime limit and were not paid for it.</p>
+    </div>
+    <div style="display:flex;align-items:flex-end">
+      <button class="act" id="exampleBtn" type="button">Load an example</button>
+    </div>
+  </div>
+</div>
+
+<div class="result">
+  <div class="kicker">Unpaid overtime</div>
+  <div class="big" id="owed">$0.00</div>
+  <div id="owedNote" class="hint" style="margin-top:0"></div>
+  <div class="split">
+    <div class="mini"><div class="k">Liquidated damages (equal amount)</div><div class="v" id="liquidated">$0.00</div></div>
+    <div class="mini"><div class="k">Total to ask for</div><div class="v" id="total">$0.00</div></div>
+  </div>
+  <table>
+    <tr><th>Item</th><th class="n">Value</th></tr>
+    <tr><td>Regular rate</td><td class="n" id="rateOut">$0.00</td></tr>
+    <tr><td>Hours in the week</td><td class="n" id="hoursOut">0</td></tr>
+    <tr><td>Overtime hours at 1.5x</td><td class="n" id="ot15Out">0</td></tr>
+    <tr><td>Overtime hours at 2x</td><td class="n" id="ot2Out">0</td></tr>
+    <tr><td>Weeks claimed</td><td class="n" id="weeksOut">0</td></tr>
+    <tr><td>Owed per week</td><td class="n" id="perWeekOut">$0.00</td></tr>
+  </table>
+  <div class="note" id="lookback"></div>
+  <div class="note warn hide" id="stateNote"></div>
+</div>
+
+<div class="card" id="letterCard">
+  <h2>3. Your demand letter</h2>
+  <div class="row two">
+    <div><label for="myName">Your name</label><input id="myName" placeholder="Jordan Reyes"></div>
+    <div><label for="myAddr">Your address</label><input id="myAddr" placeholder="12 Oak Street, Fresno, CA 93701"></div>
+  </div>
+  <div class="row two">
+    <div><label for="empName">Employer name</label><input id="empName" placeholder="Sunrise Logistics LLC"></div>
+    <div><label for="empAddr">Employer address</label><input id="empAddr" placeholder="440 Warehouse Way, Fresno, CA 93706"></div>
+  </div>
+  <div class="row three">
+    <div><label for="firstWeek">First week claimed</label><input id="firstWeek" placeholder="March 3, 2026"></div>
+    <div><label for="lastWeek">Last week claimed</label><input id="lastWeek" placeholder="May 25, 2026"></div>
+    <div><label for="deadline">Days to pay</label><input id="deadline" type="number" min="7" max="60" step="1" value="14" inputmode="numeric"></div>
+  </div>
+  <div class="btns">
+    <button class="act primary" id="printBtn" type="button">Print or save as PDF</button>
+    <button class="act" id="copyBtn" type="button">Copy letter</button>
+  </div>
+  <div class="letter" id="letter" style="margin-top:16px"></div>
+</div>
+
+<div class="card">
+  <h2>What this does not cover</h2>
+  <details open>
+    <summary>Read this before you rely on the number</summary>
+    <ul>
+      <li>It assumes you are <strong>not exempt</strong>. Salaried does not automatically mean exempt: the tests are about your duties and pay, not your job title.</li>
+      <li>It uses the hours you type in. A claim is only as strong as your records: pay stubs, time clock screenshots, texts about shifts, schedules.</li>
+      <li>Federal law lets you recover unpaid overtime going back <strong>2 years</strong>, or <strong>3 years</strong> if the violation was willful. State law can allow more or less.</li>
+      <li>Daily overtime is calculated only for California, Alaska and Colorado. Nevada, Minnesota, Kentucky, Puerto Rico and the Virgin Islands have their own rules that this tool does not calculate.</li>
+      <li>It does not calculate tips, commissions, bonuses, shift differentials or two pay rates in one week, which change the regular rate.</li>
+      <li>It is not legal advice. For a large claim, or if you were fired after complaining, talk to an employment lawyer; many take overtime cases on contingency.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>Where the rules come from</summary>
+    <div class="src">
+      <p>29 U.S.C. § 207(a): overtime at one and a half times the regular rate after 40 hours in a workweek. <a href="https://www.dol.gov/agencies/whd/overtime" target="_blank" rel="noopener">dol.gov/agencies/whd/overtime</a></p>
+      <p>29 U.S.C. § 216(b): an equal amount as liquidated damages, plus attorney's fees. 29 U.S.C. § 255(a): two years to sue, three if willful.</p>
+      <p>29 C.F.R. Part 778: how the regular rate is computed, including salary divided by hours worked. <a href="https://www.ecfr.gov/current/title-29/subtitle-B/chapter-V/subchapter-B/part-778" target="_blank" rel="noopener">ecfr.gov, 29 CFR Part 778</a></p>
+      <p>California Labor Code § 510 and the Labor Commissioner's overtime page: daily overtime after 8 hours, double time after 12, and the seventh consecutive day. <a href="https://www.dir.ca.gov/dlse/faq_overtime.htm" target="_blank" rel="noopener">dir.ca.gov overtime FAQ</a></p>
+      <p>State minimum wages and premium pay rules: U.S. Department of Labor, State Minimum Wage Laws, updated November 5, 2026. <a href="https://www.dol.gov/agencies/whd/minimum-wage/state" target="_blank" rel="noopener">dol.gov state minimum wage laws</a></p>
+      <p>Alaska Statutes § 23.10.350 and Colorado COMPS Order 7 CCR 1103-1 for the daily overtime rules used here.</p>
+    </div>
+  </details>
+</div>
+
+<footer class="foot">
+  <div>General information, not legal advice. Figures are for the 50 states and Washington, D.C., checked December 31, 2026. Rules change; confirm with your state labor office or the U.S. Department of Labor before filing.</div>
+  <div class="footbtns">
+    <a class="support" href="https://paypal.me/AteleStudio" target="_blank" rel="noopener">Support this tool via PayPal</a>
+    <a class="gum" href="https://3068896317952.gumroad.com" target="_blank" rel="noopener">More tools by Master</a>
+  </div>
+</footer>
+</div>
+
+<script>const STATE_LIST = [
+ ["AL","Alabama",7.25,"FED"],["AK","Alaska",14.00,"AK"],["AZ","Arizona",15.15,"FED"],["AR","Arkansas",11.00,"FED"],
+ ["CA","California",16.90,"CA"],["CO","Colorado",15.16,"CO"],["CT","Connecticut",16.94,"FED"],["DE","Delaware",15.00,"FED"],
+ ["DC","District of Columbia",18.40,"FED"],["FL","Florida",15.00,"FED"],["GA","Georgia",7.25,"FED"],["HI","Hawaii",16.00,"FED"],
+ ["ID","Idaho",7.25,"FED"],["IL","Illinois",15.00,"FED"],["IN","Indiana",7.25,"FED"],["IA","Iowa",7.25,"FED"],
+ ["KS","Kansas",7.25,"FED"],["KY","Kentucky",7.25,"FED"],["LA","Louisiana",7.25,"FED"],["ME","Maine",15.10,"FED"],
+ ["MD","Maryland",15.00,"FED"],["MA","Massachusetts",15.00,"FED"],["MI","Michigan",13.73,"FED"],["MN","Minnesota",11.41,"FED"],
+ ["MS","Mississippi",7.25,"FED"],["MO","Missouri",15.00,"FED"],["MT","Montana",10.85,"FED"],["NE","Nebraska",15.00,"FED"],
+ ["NV","Nevada",12.00,"NV"],["NH","New Hampshire",7.25,"FED"],["NJ","New Jersey",15.92,"FED"],["NM","New Mexico",12.00,"FED"],
+ ["NY","New York",17.00,"FED"],["NC","North Carolina",7.25,"FED"],["ND","North Dakota",7.25,"FED"],["OH","Ohio",11.00,"FED"],
+ ["OK","Oklahoma",7.25,"FED"],["OR","Oregon",15.55,"FED"],["PA","Pennsylvania",7.25,"FED"],["RI","Rhode Island",16.00,"FED"],
+ ["SC","South Carolina",7.25,"FED"],["SD","South Dakota",11.85,"FED"],["TN","Tennessee",7.25,"FED"],["TX","Texas",7.25,"FED"],
+ ["UT","Utah",7.25,"FED"],["VT","Vermont",14.42,"FED"],["VA","Virginia",12.77,"FED"],["WA","Washington",17.13,"FED"],
+ ["WV","West Virginia",8.75,"FED"],["WI","Wisconsin",7.25,"FED"],["WY","Wyoming",7.25,"FED"]
+];
+const STATE_NOTES = {
+ CA: "California pays daily overtime: over 8 hours in a day at 1.5x, over 12 at 2x, and all hours on the 7th consecutive day worked at 1.5x (over 8 on that day at 2x). Labor Code section 510.",
+ AK: "Alaska pays daily overtime after 8 hours in a day, plus weekly overtime after 40. Alaska Statute 23.10.350.",
+ CO: "Colorado pays daily overtime after 12 hours in a day, plus weekly overtime after 40. Colorado COMPS Order, 7 CCR 1103-1.",
+ NV: "Nevada adds daily overtime after 8 hours only for employees earning less than 1.5 times the state minimum wage. Nevada Revised Statutes 608.018. This tool uses the weekly 40-hour rule for Nevada.",
+ MN: "Minnesota requires overtime after 48 hours in a week for some employers. Minnesota Statutes 177.25. This tool uses the federal 40-hour rule for Minnesota.",
+ KY: "Kentucky requires premium pay for hours worked on the 7th consecutive day in some cases. Kentucky Revised Statutes 337.050. This tool uses the federal 40-hour rule for Kentucky.",
+ PR: "Puerto Rico pays daily overtime after 8 hours and on the statutory rest day.",
+ VI: "The U.S. Virgin Islands pay daily overtime after 8 hours and for the 6th and 7th consecutive day."
+};
+function stateInfo(code){
+  const row = STATE_LIST.find(function(r){return r[0]===code;}) || ["FED","Federal rules only",7.25,"FED"];
+  return {code:row[0], name:row[1], minWage:row[2], mode:row[3], note:STATE_NOTES[row[0]]||""};
+}
+function hoursArrayFromDays(days){ return days.map(function(d){ var n = Number(d); return isFinite(n) && n>0 ? n : 0; }); }
+function multipliersFor(mode, hours){
+  var mult = [];
+  for (var d=0; d<7; d++){
+    var h = hours[d], arr = [];
+    for (var i=1; i<=h; i++){
+      var m = 1;
+      if (mode==="CA"){ if (i>12) m=2; else if (i>8) m=1.5; }
+      if (mode==="AK"){ if (i>8) m=1.5; }
+      if (mode==="CO"){ if (i>12) m=1.5; }
+      arr.push(m);
+    }
+    mult.push(arr);
+  }
+  if (mode==="CA"){
+    var sevenDays = hours.every(function(h){return h>0;});
+    if (sevenDays){
+      for (var i2=1; i2<=hours[6]; i2++){
+        var m2 = i2>8 ? 2 : 1.5;
+        if (m2 > mult[6][i2-1]) mult[6][i2-1] = m2;
+      }
+    }
+  }
+  var running = 0;
+  for (var d2=0; d2<7; d2++){
+    for (var i3=0; i3<mult[d2].length; i3++){
+      running++;
+      if (running>40 && mult[d2][i3] < 1.5) mult[d2][i3] = 1.5;
+    }
+  }
+  return mult;
+}
+function computeOvertime(input){
+  var st = stateInfo(input.state||"FED");
+  var hours = hoursArrayFromDays(input.days||[]);
+  var weeks = Math.max(1, Math.floor(Number(input.weeks)||1));
+  var totalHours = hours.reduce(function(a,b){return a+b;},0);
+  var mult = multipliersFor(st.mode, hours);
+  var straight=0, ot15=0, ot2=0, i, d, m;
+  for (d=0; d<7; d++){ for (i=0; i<mult[d].length; i++){ m = mult[d][i]; if (m>=2) ot2++; else if (m>=1.5) ot15++; else straight++; } }
+  var rate = 0;
+  if (input.payType==="salary"){ rate = totalHours>0 ? (Number(input.weeklySalary)||0)/totalHours : 0; }
+  else { rate = Number(input.hourlyRate)||0; }
+  var paidNothing = input.payMode !== "straight";
+  var weeklyOwed = 0;
+  for (d=0; d<7; d++){
+    for (i=0; i<mult[d].length; i++){
+      m = mult[d][i];
+      if (m>1) weeklyOwed += (paidNothing ? m : (m-1))*rate;
+    }
+  }
+  if (totalHours===0 || rate<=0) weeklyOwed = 0;
+  var owed = weeklyOwed*weeks;
+  var liquidated = owed;
+  return {
+    state: st, weeks: weeks, totalHours: totalHours, perWeekHours: totalHours,
+    straight: straight, ot15: ot15, ot2: ot2,
+    rate: rate, weeklyOwed: weeklyOwed, owed: owed, liquidated: liquidated,
+    total: owed+liquidated,
+    lookback2: weeklyOwed*52*2, lookback3: weeklyOwed*52*3
+  };
+}
+if (typeof module!=="undefined") module.exports = {computeOvertime:computeOvertime, multipliersFor:multipliersFor, stateInfo:stateInfo};
+</script>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  var payType="hourly", payMode="none";
+  function money(n){ return "$"+ (Math.round(n*100)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+  function esc(s){ return String(s||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+  function fillStates(){
+    var sel=$("state");
+    var fed=document.createElement("option"); fed.value="FED"; fed.textContent="Federal rules only (choose your state)"; sel.appendChild(fed);
+    STATE_LIST.forEach(function(r){ var o=document.createElement("option"); o.value=r[0]; o.textContent=r[1]; sel.appendChild(o); });
+    sel.value="FED";
+  }
+  function seg(id, onPick){
+    var box=$(id);
+    box.addEventListener("click",function(e){
+      var b=e.target.closest("button"); if(!b) return;
+      Array.prototype.forEach.call(box.querySelectorAll("button"),function(x){x.setAttribute("aria-pressed", x===b ? "true":"false");});
+      onPick(b.getAttribute("data-v"));
+    });
+  }
+  function read(){
+    var days=[0,1,2,3,4,5,6].map(function(i){ return Number($("d"+i).value)||0; });
+    return {state:$("state").value, payType:payType, hourlyRate:$("rate").value, weeklySalary:$("weeklySalary").value,
+            days:days, weeks:$("weeks").value, payMode:payMode};
+  }
+  function letterText(r, l){
+    var st=stateInfo(r.state);
+    var rateLine = r.payType==="salary" ? "a weekly salary of "+money(Number(l.weeklySalary||0)) : "an hourly rate of "+money(Number(l.rate||0));
+    var stateCite = st.code==="CA" ? " and California Labor Code section 510" : (st.mode==="AK" ? " and Alaska Statute 23.10.350" : (st.mode==="CO" ? " and the Colorado COMPS Order" : ""));
+    var lines = [];
+    lines.push(esc(l.myName||"[Your name]"));
+    lines.push(esc(l.myAddr||"[Your address]"));
+    lines.push(esc(l.today));
+    lines.push("");
+    lines.push(esc(l.empName||"[Employer name]"));
+    lines.push("Attn: Payroll");
+    lines.push(esc(l.empAddr||"[Employer address]"));
+    lines.push("");
+    lines.push("Re: Unpaid overtime wages under the Fair Labor Standards Act, 29 U.S.C. 207(a)");
+    lines.push("");
+    lines.push("Dear "+(l.empName?esc(l.empName):"[Employer]")+",");
+    lines.push("");
+    lines.push("I worked for you and was paid "+rateLine+". In the weeks from "+(l.firstWeek?esc(l.firstWeek):"[first week]")+" through "+(l.lastWeek?esc(l.lastWeek):"[last week]")+" I worked "+r.perWeekHours+" hours in a typical week, including "+(r.ot15+r.ot2)+" hours over the overtime limit"+(r.ot2>0?" ("+r.ot15+" at time and a half and "+r.ot2+" at double time)":"")+". I was not paid the overtime premium required by law for those hours, and my records show "+r.weeks+" weeks like that.");
+    lines.push("");
+    lines.push("Under 29 U.S.C. 207(a)(1), employees covered by the Fair Labor Standards Act must be paid at least one and a half times their regular rate for hours worked over 40 in a workweek"+stateCite+". My regular rate was "+money(r.rate)+" per hour. The unpaid overtime comes to "+money(r.owed)+".");
+    lines.push("");
+    lines.push("Under 29 U.S.C. 216(b), an employer that violates section 207 is liable for that amount plus an equal amount as liquidated damages. That makes the total "+money(r.total)+".");
+    lines.push("");
+    lines.push("I am asking you to pay "+money(r.total)+" within "+l.deadline+" days of the date of this letter. If the overtime was missed because of an error in your payroll records, please send me the time and pay records for the weeks above so we can settle the difference.");
+    lines.push("");
+    lines.push("If we cannot resolve this, I intend to file a claim with the U.S. Department of Labor, Wage and Hour Division"+(st.code!=="FED"?", and with the "+st.name+" labor office":"")+". I would rather settle it directly with you.");
+    lines.push("");
+    lines.push("Sincerely,");
+    lines.push("");
+    lines.push("");
+    lines.push(esc(l.myName||"[Your name]"));
+    lines.push("");
+    lines.push("Enclosure: summary of hours and pay for the weeks claimed");
+    return lines.join("\n");
+  }
+  function render(){
+    var r=computeOvertime(read());
+    var st=r.state;
+    $("owed").textContent=money(r.owed);
+    $("owedNote").textContent = r.totalHours===0 || r.rate<=0 ? "Enter your pay and the hours you worked." :
+      (r.payMode===undefined ? "" : "Across "+r.weeks+" week"+(r.weeks>1?"s":"")+" at "+money(r.weeklyOwed)+" a week.");
+    $("liquidated").textContent=money(r.liquidated);
+    $("total").textContent=money(r.total);
+    $("rateOut").textContent=money(r.rate);
+    $("hoursOut").textContent=r.totalHours;
+    $("ot15Out").textContent=r.ot15;
+    $("ot2Out").textContent=r.ot2;
+    $("weeksOut").textContent=r.weeks;
+    $("perWeekOut").textContent=money(r.weeklyOwed);
+    $("lookback").innerHTML = "If this pattern lasted a year, the overtime alone would be about <strong>"+money(r.weeklyOwed*52)+"</strong>. Federal law lets you recover the last 2 years (3 if the violation was willful): up to <strong>"+money(r.lookback2)+"</strong> in overtime, before liquidated damages.";
+    $("stateHint").textContent = st.code==="FED" ? "Choose your state to apply its overtime rules." : st.name+" minimum wage: $"+st.minWage.toFixed(2)+" an hour.";
+    if (st.note){ $("stateNote").classList.remove("hide"); $("stateNote").textContent=st.note; } else { $("stateNote").classList.add("hide"); }
+    $("letter").textContent = letterText(r, {
+      myName:$("myName").value, myAddr:$("myAddr").value, empName:$("empName").value, empAddr:$("empAddr").value,
+      firstWeek:$("firstWeek").value, lastWeek:$("lastWeek").value, deadline:$("deadline").value||"14",
+      rate:$("rate").value, weeklySalary:$("weeklySalary").value, today:new Date().toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"})
+    });
+  }
+  seg("payTypeSeg", function(v){
+    payType=v;
+    $("hourlyWrap").classList.toggle("hide", v!=="hourly");
+    $("salaryWrap").classList.toggle("hide", v!=="salary");
+    $("payTypeHint").textContent = v==="hourly" ? "Your normal hourly rate before overtime." : "Salaried pay is allowed only if you are not exempt from overtime.";
+    render();
+  });
+  seg("payModeSeg", function(v){ payMode=v; render(); });
+  $("exampleBtn").addEventListener("click",function(){
+    $("state").value="CA"; payType="hourly"; payMode="none";
+    document.querySelectorAll("#payTypeSeg button").forEach(function(b){b.setAttribute("aria-pressed", b.getAttribute("data-v")==="hourly"?"true":"false");});
+    document.querySelectorAll("#payModeSeg button").forEach(function(b){b.setAttribute("aria-pressed", b.getAttribute("data-v")==="none"?"true":"false");});
+    $("hourlyWrap").classList.remove("hide"); $("salaryWrap").classList.add("hide");
+    $("rate").value="22.50"; $("weeks").value="6";
+    var ex=[9,9.5,10,9,11,6,0];
+    ex.forEach(function(h,i){ $("d"+i).value=h; });
+    $("myName").value="Jordan Reyes"; $("myAddr").value="1482 Palm Avenue, Fresno, CA 93728";
+    $("empName").value="Sunrise Logistics LLC"; $("empAddr").value="4400 Warehouse Way, Fresno, CA 93706";
+    $("firstWeek").value="November 2, 2026"; $("lastWeek").value="December 13, 2026";
+    render();
+  });
+  $("printBtn").addEventListener("click",function(){ window.print(); });
+  $("copyBtn").addEventListener("click",function(){
+    var t=$("letter").textContent, b=$("copyBtn");
+    if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(function(){ b.textContent="Copied"; setTimeout(function(){b.textContent="Copy letter";},1600); }); }
+    else { var ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); b.textContent="Copied"; setTimeout(function(){b.textContent="Copy letter";},1600); }
+  });
+  document.addEventListener("input", render);
+  document.addEventListener("change", render);
+  fillStates();
+  render();
+})();
+</script>
+</body>
+</html>
